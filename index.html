@@ -334,6 +334,8 @@
               <a-descriptions size="small" :column="2" bordered style="margin-bottom: 20px; background: #fafafa">
                 <a-descriptions-item label="还款方式">{{ currentPlan.meta.methodLabel }}</a-descriptions-item>
                 <a-descriptions-item label="贷款总额">{{ formatCurrency(currentPlan.meta.totalLoan) }}</a-descriptions-item>
+                <a-descriptions-item label="公积金贷款">{{ formatCurrency(currentPlan.meta.gjjAmount) }}</a-descriptions-item>
+                <a-descriptions-item label="商贷贷款">{{ formatCurrency(currentPlan.meta.syAmount) }}</a-descriptions-item>
                 <a-descriptions-item label="贷款年限">{{ currentPlan.meta.years }} 年</a-descriptions-item>
                 <a-descriptions-item label="利率">公积金 {{ currentPlan.meta.gjjRate }}%, 商贷 {{ currentPlan.meta.syRate
                   }}%</a-descriptions-item>
@@ -341,7 +343,7 @@
                   <span v-if="currentPlan.meta.enableEarlyRepay">
                     启用: 首还{{ currentPlan.meta.earlyStartMonth }}月, 间隔{{ currentPlan.meta.earlyInterval }}月, {{
                     currentPlan.meta.earlyAmountMode === 'fixed' ? formatCurrency(currentPlan.meta.earlyAmount) : '全部余额'
-                    }}/次, {{ currentPlan.meta.repayChangeType === 'reduceTerm' ? '缩短年限' : '减少月供' }}
+                    }}/次, {{ currentPlan.meta.repayChangeType === 'reduceTerm' ? '缩短年限' : '减少月供' }}, 还款优先: {{ currentPlan.meta.earlyPriority === 'SY_FIRST' ? '先还商贷（高息）' : '先还公积金' }}
                   </span>
                   <span v-else>未启用</span>
                 </a-descriptions-item>
@@ -465,6 +467,8 @@
                 <a-descriptions-item label="还款方式">{{ viewedPlanInCompare.meta.methodLabel }}</a-descriptions-item>
                 <a-descriptions-item label="贷款总额">{{ formatCurrency(viewedPlanInCompare.meta.totalLoan)
                   }}</a-descriptions-item>
+                <a-descriptions-item label="公积金贷款">{{ formatCurrency(currentPlan.meta.gjjAmount) }}</a-descriptions-item>
+                <a-descriptions-item label="商贷贷款">{{ formatCurrency(currentPlan.meta.syAmount) }}</a-descriptions-item>
                 <a-descriptions-item label="贷款年限">{{ viewedPlanInCompare.meta.years }} 年</a-descriptions-item>
                 <a-descriptions-item label="利率">公积金 {{ viewedPlanInCompare.meta.gjjRate }}%, 商贷 {{
                   viewedPlanInCompare.meta.syRate }}%</a-descriptions-item>
@@ -473,7 +477,7 @@
                     启用: 首还{{ viewedPlanInCompare.meta.earlyStartMonth }}月, 间隔{{ viewedPlanInCompare.meta.earlyInterval
                     }}月, {{ viewedPlanInCompare.meta.earlyAmountMode === 'fixed' ?
                     formatCurrency(viewedPlanInCompare.meta.earlyAmount) : '全部余额' }}/次, {{
-                    viewedPlanInCompare.meta.repayChangeType === 'reduceTerm' ? '缩短年限' : '减少月供' }}
+                    viewedPlanInCompare.meta.repayChangeType === 'reduceTerm' ? '缩短年限' : '减少月供' }}, 还款优先: {{ viewedPlanInCompare.meta.earlyPriority === 'SY_FIRST' ? '先还商贷（高息）' : '先还公积金' }}
                   </span>
                   <span v-else>未启用</span>
                 </a-descriptions-item>
@@ -564,6 +568,10 @@
                       <span style="font-size:12px">每{{ plan.meta.earlyInterval }}月 / {{ plan.meta.repayChangeType ===
                         'reduceTerm' ? '缩期' : '减额' }}</span>
                     </a-row>
+                    <a-row justify="space-between" v-if="plan.meta.enableEarlyRepay">
+                      <span>还款优先:</span>
+                      <span style="font-size:12px">{{ plan.meta.earlyPriority === 'SY_FIRST' ? '先还商贷（高息）' : '先还公积金' }}</span>
+                    </a-row>
                   </div>
 
                   <a-space>
@@ -627,7 +635,8 @@
                       {{record.meta.earlyStartMonth}}月起/{{record.meta.earlyInterval}}月间隔<br />
                       {{record.meta.earlyAmountMode === 'fixed' ? formatCurrency(record.meta.earlyAmount) :
                       '全部余额'}}/次<br />
-                      {{record.meta.repayChangeType === 'reduceTerm'?'缩短年限':'减少月供'}}
+                      {{record.meta.repayChangeType === 'reduceTerm'?'缩短年限':'减少月供'}}<br />
+                      还款优先: {{record.meta.earlyPriority === 'SY_FIRST' ? '先还商贷（高息）' : '先还公积金'}}
                     </span>
                     <span v-else>未启用</span>
                   </template>
@@ -651,8 +660,8 @@
           planName: '方案 A',
           gjjAmount: 800000,
           syAmount: 500000,
-          gjjRate: 3.1,
-          syRate: 4.2,
+          gjjRate: 2.6,
+          syRate: 3.5,
           years: 30,
           method: 'equalPayment', // equalPayment(等额本息), equalPrincipal(等额本金)
           gjjMonthlyDeposit: 3000,
@@ -661,7 +670,7 @@
           enableEarlyRepay: false,
           earlyStartMonth: 12,
           earlyInterval: 12,
-          earlyAmountMode: 'fixed', // 'fixed' or 'all_balance'
+          earlyAmountMode: 'all_balance', // 'fixed' or 'all_balance'
           earlyAmount: 100000,
           earlyPriority: 'SY_FIRST',
           repayChangeType: 'reduceTerm'
