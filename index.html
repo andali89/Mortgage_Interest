@@ -469,9 +469,9 @@
                 <a-descriptions-item label="还款方式">{{ viewedPlanInCompare.meta.methodLabel }}</a-descriptions-item>
                 <a-descriptions-item label="贷款总额">{{ formatCurrency(viewedPlanInCompare.meta.totalLoan)
                   }}</a-descriptions-item>
-                <a-descriptions-item label="公积金贷款">{{ formatCurrency(currentPlan.meta.gjjAmount)
+                <a-descriptions-item label="公积金贷款">{{ formatCurrency(viewedPlanInCompare.meta.gjjAmount)
                   }}</a-descriptions-item>
-                <a-descriptions-item label="商贷贷款">{{ formatCurrency(currentPlan.meta.syAmount) }}</a-descriptions-item>
+                <a-descriptions-item label="商贷贷款">{{ formatCurrency(viewedPlanInCompare.meta.syAmount) }}</a-descriptions-item>
                 <a-descriptions-item label="贷款年限">{{ viewedPlanInCompare.meta.years }} 年</a-descriptions-item>
                 <a-descriptions-item label="利率">公积金 {{ viewedPlanInCompare.meta.gjjRate }}%, 商贷 {{
                   viewedPlanInCompare.meta.syRate }}%</a-descriptions-item>
@@ -1231,11 +1231,64 @@
               return;
             }
 
-          
-
-
             const xlsxLib = typeof XLSX !== 'undefined' ? XLSX : window.XLSX;
-            const data = plan.schedule.map(row => ({
+            
+            // Create workbook
+            const wb = xlsxLib.utils.book_new();
+            
+            // Sheet 1: Plan Details (方案详情)
+            const planDetails = [
+              ['方案名称', plan.name || '未命名方案'],
+              ['还款方式', plan.meta.methodLabel],
+              ['贷款总额 (元)', Number(plan.meta.totalLoan).toFixed(2)],
+              ['公积金贷款 (元)', Number(plan.meta.gjjAmount).toFixed(2)],
+              ['商贷贷款 (元)', Number(plan.meta.syAmount).toFixed(2)],
+              ['贷款年限 (年)', plan.meta.years],
+              ['公积金利率 (%)', plan.meta.gjjRate],
+              ['商贷利率 (%)', plan.meta.syRate],
+              ['大额还款策略', plan.meta.enableEarlyRepay ? '启用' : '未启用'],
+            ];
+            
+            if (plan.meta.enableEarlyRepay) {
+              planDetails.push(
+                ['  首还月份', plan.meta.earlyStartMonth],
+                ['  还款间隔 (月)', plan.meta.earlyInterval],
+                ['  还款金额模式', plan.meta.earlyAmountMode === 'fixed' ? '固定金额' : '全部余额'],
+                ['  固定还款金额 (元)', plan.meta.earlyAmountMode === 'fixed' ? Number(plan.meta.earlyAmount).toFixed(2) : 'N/A'],
+                ['  还款方式', plan.meta.repayChangeType === 'reduceTerm' ? '缩短年限' : '减少月供'],
+                ['  还款优先级', plan.meta.earlyPriority === 'SY_FIRST' ? '先还商贷（高息）' : '先还公积金']
+              );
+            }
+            
+            planDetails.push(
+              [],
+              ['累计还款总额 (元)', Number(plan.totals.totalPayment).toFixed(2)],
+              ['累计支付利息 (元)', Number(plan.totals.totalInterest).toFixed(2)],
+              ['  公积金总利息 (元)', Number(plan.totals.totalGjjInterest).toFixed(2)],
+              ['  商贷总利息 (元)', Number(plan.totals.totalSyInterest).toFixed(2)],
+              ['利息比 (%)', (plan.totals.totalInterest / plan.meta.totalLoan * 100).toFixed(2)],
+              ['累计自付金额 (元)', Number(plan.totals.totalCashPay).toFixed(2)],
+              ['累计大额还款 (元)', Number(plan.totals.totalEarlyRepay).toFixed(2)],
+              ['最终公积金余额 (元)', Number(plan.totals.finalGjjBalance).toFixed(2)],
+              ['实际还款月数', plan.totals.totalMonths]
+            );
+            
+            if (plan.totals.savedInterest > 0) {
+              planDetails.push(
+                [],
+                ['节省利息 (元)', Number(plan.totals.savedInterest).toFixed(2)],
+                ['缩短年限 (年)', (plan.totals.monthsSaved / 12).toFixed(1)],
+                ['缩短月数 (月)', plan.totals.monthsSaved]
+              );
+            }
+            
+            const wsDetails = xlsxLib.utils.aoa_to_sheet(planDetails);
+            // Set column widths
+            wsDetails['!cols'] = [{ wch: 25 }, { wch: 20 }];
+            xlsxLib.utils.book_append_sheet(wb, wsDetails, "方案详情");
+            
+            // Sheet 2: Monthly Schedule (月度还款明细表)
+            const scheduleData = plan.schedule.map(row => ({
               '期数': row.month,
               '年月': row.yearMonth,
               '自付金额': Number(row.cashPay).toFixed(3),
@@ -1249,9 +1302,9 @@
               '商贷利息': Number(row.syInterest).toFixed(3),
               '剩余本金': Number(row.balance).toFixed(3)
             }));
-            const ws = xlsxLib.utils.json_to_sheet(data);
-            const wb = xlsxLib.utils.book_new();
-            xlsxLib.utils.book_append_sheet(wb, ws, "还款明细");
+            const wsSchedule = xlsxLib.utils.json_to_sheet(scheduleData);
+            xlsxLib.utils.book_append_sheet(wb, wsSchedule, "月度还款明细");
+            
             const fileName = (plan.name || 'mortgage') + '_还款计划.xlsx';
             xlsxLib.writeFile(wb, fileName);
           } catch (e) {
