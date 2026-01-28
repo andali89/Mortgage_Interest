@@ -425,7 +425,7 @@
                   <a-col>
                     <div class="section-title" style="margin:0">月度还款明细表</div>
                   </a-col>
-                  <a-col><a-button @click="exportSchedule" type="dashed">导出 Excel</a-button></a-col>
+                  <a-col><a-button @click="exportSchedule(currentPlan)" type="dashed">导出 Excel</a-button></a-col>
                 </a-row>
 
                 <a-table :columns="columns" :data-source="formattedSchedule" :pagination="{ pageSize: 24 }" size="small"
@@ -1230,6 +1230,10 @@
               alert('Excel导出库未加载，请刷新页面后重试');
               return;
             }
+
+          
+
+
             const xlsxLib = typeof XLSX !== 'undefined' ? XLSX : window.XLSX;
             const data = plan.schedule.map(row => ({
               '期数': row.month,
