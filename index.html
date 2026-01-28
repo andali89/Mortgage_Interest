@@ -334,7 +334,8 @@
               <a-descriptions size="small" :column="2" bordered style="margin-bottom: 20px; background: #fafafa">
                 <a-descriptions-item label="还款方式">{{ currentPlan.meta.methodLabel }}</a-descriptions-item>
                 <a-descriptions-item label="贷款总额">{{ formatCurrency(currentPlan.meta.totalLoan) }}</a-descriptions-item>
-                <a-descriptions-item label="公积金贷款">{{ formatCurrency(currentPlan.meta.gjjAmount) }}</a-descriptions-item>
+                <a-descriptions-item label="公积金贷款">{{ formatCurrency(currentPlan.meta.gjjAmount)
+                  }}</a-descriptions-item>
                 <a-descriptions-item label="商贷贷款">{{ formatCurrency(currentPlan.meta.syAmount) }}</a-descriptions-item>
                 <a-descriptions-item label="贷款年限">{{ currentPlan.meta.years }} 年</a-descriptions-item>
                 <a-descriptions-item label="利率">公积金 {{ currentPlan.meta.gjjRate }}%, 商贷 {{ currentPlan.meta.syRate
@@ -343,7 +344,8 @@
                   <span v-if="currentPlan.meta.enableEarlyRepay">
                     启用: 首还{{ currentPlan.meta.earlyStartMonth }}月, 间隔{{ currentPlan.meta.earlyInterval }}月, {{
                     currentPlan.meta.earlyAmountMode === 'fixed' ? formatCurrency(currentPlan.meta.earlyAmount) : '全部余额'
-                    }}/次, {{ currentPlan.meta.repayChangeType === 'reduceTerm' ? '缩短年限' : '减少月供' }}, 还款优先: {{ currentPlan.meta.earlyPriority === 'SY_FIRST' ? '先还商贷（高息）' : '先还公积金' }}
+                    }}/次, {{ currentPlan.meta.repayChangeType === 'reduceTerm' ? '缩短年限' : '减少月供' }}, 还款优先: {{
+                    currentPlan.meta.earlyPriority === 'SY_FIRST' ? '先还商贷（高息）' : '先还公积金' }}
                   </span>
                   <span v-else>未启用</span>
                 </a-descriptions-item>
@@ -467,7 +469,8 @@
                 <a-descriptions-item label="还款方式">{{ viewedPlanInCompare.meta.methodLabel }}</a-descriptions-item>
                 <a-descriptions-item label="贷款总额">{{ formatCurrency(viewedPlanInCompare.meta.totalLoan)
                   }}</a-descriptions-item>
-                <a-descriptions-item label="公积金贷款">{{ formatCurrency(currentPlan.meta.gjjAmount) }}</a-descriptions-item>
+                <a-descriptions-item label="公积金贷款">{{ formatCurrency(currentPlan.meta.gjjAmount)
+                  }}</a-descriptions-item>
                 <a-descriptions-item label="商贷贷款">{{ formatCurrency(currentPlan.meta.syAmount) }}</a-descriptions-item>
                 <a-descriptions-item label="贷款年限">{{ viewedPlanInCompare.meta.years }} 年</a-descriptions-item>
                 <a-descriptions-item label="利率">公积金 {{ viewedPlanInCompare.meta.gjjRate }}%, 商贷 {{
@@ -477,7 +480,8 @@
                     启用: 首还{{ viewedPlanInCompare.meta.earlyStartMonth }}月, 间隔{{ viewedPlanInCompare.meta.earlyInterval
                     }}月, {{ viewedPlanInCompare.meta.earlyAmountMode === 'fixed' ?
                     formatCurrency(viewedPlanInCompare.meta.earlyAmount) : '全部余额' }}/次, {{
-                    viewedPlanInCompare.meta.repayChangeType === 'reduceTerm' ? '缩短年限' : '减少月供' }}, 还款优先: {{ viewedPlanInCompare.meta.earlyPriority === 'SY_FIRST' ? '先还商贷（高息）' : '先还公积金' }}
+                    viewedPlanInCompare.meta.repayChangeType === 'reduceTerm' ? '缩短年限' : '减少月供' }}, 还款优先: {{
+                    viewedPlanInCompare.meta.earlyPriority === 'SY_FIRST' ? '先还商贷（高息）' : '先还公积金' }}
                   </span>
                   <span v-else>未启用</span>
                 </a-descriptions-item>
@@ -515,8 +519,8 @@
                   </a-col>
                 </a-row>
 
-                <a-table :columns="columns" :data-source="viewedFormattedSchedule"
-                  :pagination="{ pageSize: 24 }" size="small" :scroll="{ y: 600 }">
+                <a-table :columns="columns" :data-source="viewedFormattedSchedule" :pagination="{ pageSize: 24 }"
+                  size="small" :scroll="{ y: 600 }">
                   <template #bodyCell="{ column, record }">
                     <span
                       v-if="column.dataIndex === 'earlyRepay' && record.earlyRepay && record.earlyRepay !== '¥0.000'"
@@ -570,7 +574,8 @@
                     </a-row>
                     <a-row justify="space-between" v-if="plan.meta.enableEarlyRepay">
                       <span>还款优先:</span>
-                      <span style="font-size:12px">{{ plan.meta.earlyPriority === 'SY_FIRST' ? '先还商贷（高息）' : '先还公积金' }}</span>
+                      <span style="font-size:12px">{{ plan.meta.earlyPriority === 'SY_FIRST' ? '先还商贷（高息）' : '先还公积金'
+                        }}</span>
                     </a-row>
                   </div>
 
@@ -1023,16 +1028,15 @@
           return `${form.years}年-${methodLabel}-${earlyLabel}-${sourceLabel}-${changeLabel}`;
         };
 
-        const updateAutoPlanName = () => {
-          if (!autoNameEnabled.value) return;
+        const updateAutoPlanName = (force = false) => {
+          // 如果不是强制且自动命名被禁用，则不更新
+          if (!force && !autoNameEnabled.value) return;
           const nextName = buildAutoPlanName();
-          if (form.planName === nextName) {
-            lastAutoName.value = nextName;
-            return;
-          }
+          // 强制或自动状态下直接覆盖并开启自动命名
           isAutoUpdatingName = true;
           form.planName = nextName;
           lastAutoName.value = nextName;
+          autoNameEnabled.value = true;
           isAutoUpdatingName = false;
         };
 
@@ -1043,7 +1047,7 @@
           form.earlyAmountMode,
           form.repayChangeType
         ], () => {
-          updateAutoPlanName();
+          updateAutoPlanName(true);
         }, { immediate: true });
 
         watch(() => form.planName, (newVal) => {
@@ -1104,7 +1108,7 @@
           selectedPlanId.value = null;
           // Switch to result tab
           activeTab.value = 'result';
-          
+
           // Use double nextTick to ensure DOM is updated before calculation
           nextTick(() => {
             nextTick(() => {
