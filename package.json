@@ -1,0 +1,13 @@
+{
+  "name": "mortgage-interest-calculator",
+  "version": "1.0.0",
+  "scripts": {
+    "serve": "npx serve -p 3000",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:debug": "playwright test --debug"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.41.0"
+  }
+}
